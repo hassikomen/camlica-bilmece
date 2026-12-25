@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Çamlıca'da Gizli Macera</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0c0e;overflow:hidden;color:#e6e3d9;font-family:"Segoe UI",Arial,sans-serif}
+canvas{display:block;width:100vw;height:100vh;outline:none}
+#yuk{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0b0c0e;transition:opacity .8s}
+#yuk h1{margin:0 16px;font-size:clamp(26px,4.5vw,46px);font-weight:600;color:#f08a3c;text-align:center}
+#yuk p{margin:0 20px;opacity:.75;text-align:center}
+#cub{width:min(360px,70vw);height:6px;background:#2b2c2e}#dol{height:100%;width:0;background:#e6e3d9;transition:width .2s}
+#uyari{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(620px,88vw);box-sizing:border-box;padding:26px 30px;background:#17181a;border:1px solid #f08a3c;line-height:1.5}
+#uyari h2{margin:0 0 10px;color:#f08a3c;font-size:22px}#uyari ol{margin:10px 0 18px;padding-left:22px}#uyari button{font:inherit;padding:9px 20px;border:0;background:#e6e3d9;color:#151515;cursor:pointer}#uyari b{color:#fff}
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="yuk"><h1>Çamlıca'da Gizli Macera</h1><div id="cub"><div id="dol"></div></div><p id="yazi">Yükleniyor… Kulaklık takman önerilir.</p></div>
+<div id="uyari"><h2>Oyun bu tarayıcıda çok kasacak</h2>Tarayıcın ekran kartını kullanmıyor. Düzeltmek için:
+<ol><li>Tarayıcının <b>Ayarlar</b> bölümünü aç, sonra <b>Sistem</b> sayfasına geç.</li><li><b>Mümkün olduğunda donanım hızlandırmayı / grafik hızlandırmayı kullan</b> seçeneğini aç.</li><li>Tarayıcıyı <b>yeniden başlat</b> ve bu sayfayı tekrar aç.</li></ol>
+Ayar zaten açıksa başka bir tarayıcı dene (Edge ya da Chrome).<br><br><button id="yine">Yine de oyna</button></div>
+<script>
+// Ekran karti kapaliysa (yazilimla cizim) oyuncuyu uyar
+function yazilimMi() {
+  try {
+    const g = document.createElement("canvas").getContext("webgl2"); if (!g) return true;
+    const e = g.getExtension("WEBGL_debug_renderer_info"), ad = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); const k = g.getExtension("WEBGL_lose_context"); if (k) k.loseContext();
+    console.log("[oyun] ekran karti: " + ad); return /swiftshader|basic render|warp|llvmpipe|software/i.test(ad);
+  } catch (e) { return false; }
+}
+// Tarayici fare kilidini reddederse (Esc'den hemen sonra gibi) oyun uyari penceresiyle durmasin
+const kilit = Element.prototype.requestPointerLock;
+if (kilit) Element.prototype.requestPointerLock = function (o) { try { const s = kilit.call(this, o); if (s && s.catch) s.catch(() => {}); } catch (e) {} };
+// En cok 60 kare: hizli ekranlarda (120/144/165 Hz) fazlasini atla, 60 Hz ekranda hicbir kareyi atlama
+const cizim = window.requestAnimationFrame.bind(window), ADIM = 1000 / 60; let sira = 0, sonT = -1, izin = true;
+function sirasi(t) { // ayni ekran karesinde herkese ayni cevap
+  if (t !== sonT) { sonT = t; izin = t >= sira - 1; if (izin) sira = t < sira || t - sira > ADIM ? t + ADIM : sira + ADIM; }
+  return izin;
+}
+window.requestAnimationFrame = f => cizim(function bak(t) { if (sirasi(t)) f(t); else cizim(bak); });
+const tuval = document.getElementById("unity-canvas"), yuk = document.getElementById("yuk"), yazi = document.getElementById("yazi");
+tuval.addEventListener("contextmenu", e => e.preventDefault());
+const b = "Build", y = document.createElement("script"); y.src = b + "/WebCikti.loader.js?v=9";
+y.onerror = () => { yazi.textContent = "Oyun dosyası yüklenemedi. Sayfayı yenile."; };
+y.onload = () => createUnityInstance(tuval, {
+  dataUrl: b + "/WebCikti.data.unityweb?v=9", frameworkUrl: b + "/WebCikti.framework.js.unityweb?v=9", codeUrl: b + "/WebCikti.wasm.unityweb?v=9",
+  streamingAssetsUrl: "StreamingAssets", companyName: "Camlica", productName: "Çamlıca'da Gizli Macera", productVersion: "9",
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
+  showBanner: (m, t) => { console.log("[oyun] " + t + ": " + m); }
+}, o => { document.getElementById("dol").style.width = 100 * o + "%"; })
+  .then(u => { if (location.search === "?sinav") window.oyun = u;
+    // Efektler hazirlanana kadar yukleme ekrani kalsin (en cok 40 sn)
+    yazi.textContent = "Fırtına hazırlanıyor… İlk açılışta biraz sürebilir.";
+    const ac = () => { if (!yuk.isConnected) return; yuk.style.opacity = 0; setTimeout(() => yuk.remove(), 900); tuval.focus(); };
+    if (window.oyunHazir) ac(); else { window.oyunHazirOldu = ac; setTimeout(ac, 40000); } })
+  .catch(m => { console.log("[oyun] acilmadi: " + m); yazi.textContent = "Oyun bu tarayıcıda açılamadı. Chrome ya da Edge ile dene."; });
+const baslat = () => document.body.appendChild(y);
+if (yazilimMi()) { const u = document.getElementById("uyari"); u.style.display = "block"; document.getElementById("yine").onclick = () => { u.style.display = "none"; baslat(); }; } else baslat();
+</script>
+</body>
+</html>
