@@ -43,7 +43,7 @@ window.requestAnimationFrame = f => cizim(function bak(t) { if (sirasi(t)) f(t);
 const tuval = document.getElementById("unity-canvas"), yuk = document.getElementById("yuk"), yazi = document.getElementById("yazi");
 tuval.addEventListener("contextmenu", e => e.preventDefault());
 // Oyun dosyalari sirket aglarina takilmasin diye siradan .js parcalari halinde iner (WebPaketle.py uretir)
-const PAKET = {"v": "0ce34da54a", "veri": 44, "kod": 7}, dol = document.getElementById("dol"), gelen = {};
+const PAKET = {"v": "b0c95a28f6", "veri": 48, "kod": 7}, dol = document.getElementById("dol"), gelen = {};
 window.oyunParca = (ad, i, m) => { gelen[ad + i] = m; };
 function betik(yol) {
   return new Promise((ol, olmadi) => { const e = document.createElement("script"); e.src = yol; e.async = true;
