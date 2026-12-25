@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Çamlıca'da Gizli Macera – Hikâye</title>
+<title>Puslu Harita</title>
 <style>
 html,body{margin:0;height:100%;background:#0b0c0e;overflow:hidden;color:#e6e3d9;font-family:"Segoe UI",Arial,sans-serif}
 canvas{display:block;width:100vw;height:100vh;outline:none}
@@ -17,7 +17,7 @@ canvas{display:block;width:100vw;height:100vh;outline:none}
 </head>
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
-<div id="yuk"><h1>Çamlıca'da Gizli Macera<br><small style="font-size:.5em;color:#e6e3d9">Hikâye sürümü</small></h1><div id="cub"><div id="dol"></div></div><p id="yazi">Yükleniyor… Kulaklık takman önerilir.</p></div>
+<div id="yuk"><h1>Puslu Harita</h1><div id="cub"><div id="dol"></div></div><p id="yazi">Yükleniyor… Kulaklık takman önerilir.</p></div>
 <div id="uyari"><h2>Oyun bu tarayıcıda çok kasacak</h2>Tarayıcın ekran kartını kullanmıyor. Düzeltmek için:
 <ol><li>Tarayıcının <b>Ayarlar</b> bölümünü aç, sonra <b>Sistem</b> sayfasına geç.</li><li><b>Mümkün olduğunda donanım hızlandırmayı / grafik hızlandırmayı kullan</b> seçeneğini aç.</li><li>Tarayıcıyı <b>yeniden başlat</b> ve bu sayfayı tekrar aç.</li></ol>
 Ayar zaten açıksa başka bir tarayıcı dene (Edge ya da Chrome).<br><br><button id="yine">Yine de oyna</button></div>
@@ -43,7 +43,7 @@ window.requestAnimationFrame = f => cizim(function bak(t) { if (sirasi(t)) f(t);
 const tuval = document.getElementById("unity-canvas"), yuk = document.getElementById("yuk"), yazi = document.getElementById("yazi");
 tuval.addEventListener("contextmenu", e => e.preventDefault());
 // Oyun dosyalari sirket aglarina takilmasin diye siradan .js parcalari halinde iner (WebPaketle.py uretir)
-const PAKET = {"v": "5885eac970", "veri": 52, "kod": 7}, dol = document.getElementById("dol"), gelen = {};
+const PAKET = {"v": "0ce34da54a", "veri": 44, "kod": 7}, dol = document.getElementById("dol"), gelen = {};
 window.oyunParca = (ad, i, m) => { gelen[ad + i] = m; };
 function betik(yol) {
   return new Promise((ol, olmadi) => { const e = document.createElement("script"); e.src = yol; e.async = true;
