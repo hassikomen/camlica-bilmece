@@ -68,7 +68,7 @@ window.requestAnimationFrame = f => cizim(function bak(t) { if (sirasi(t)) f(t);
 const tuval = document.getElementById("unity-canvas"), yuk = document.getElementById("yuk"), yazi = document.getElementById("yazi");
 tuval.addEventListener("contextmenu", e => e.preventDefault());
 // Oyun dosyalari sirket aglarina takilmasin diye siradan .js parcalari halinde iner (WebPaketle.py uretir)
-const PAKET = {"v": "adef0958d8", "veri": 51, "kod": 7}, dol = document.getElementById("dol"), gelen = {};
+const PAKET = {"v": "9ceaa5a12b", "veri": 52, "kod": 7}, dol = document.getElementById("dol"), gelen = {};
 window.oyunParca = (ad, i, m) => { gelen[ad + i] = m; };
 function betik(yol) {
   return new Promise((ol, olmadi) => { const e = document.createElement("script"); e.src = yol; e.async = true;
@@ -83,33 +83,50 @@ async function indir(dosya, varMi) {
   }
   const h = new Error("inmedi: " + dosya); h.dosya = dosya; throw h;
 }
-function coz(m) { const s = atob(m), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function coz(m) { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(m); const s = atob(m), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
 async function ac(parcalar, tur) { // gzip'i tarayicida ac, Unity'ye sayfa ici adres ver
   const akis = new Blob(parcalar).stream().pipeThrough(new DecompressionStream("gzip"));
   return URL.createObjectURL(await new Response(akis, { headers: { "Content-Type": tur } }).blob());
+}
+// Ekran karti programlari ilk acilista sirayla derlenince 15-20 sn suruyordu. Dosyalar inerken ayri, gorunmez bir tuvalde hepsi birden derlenir;
+// oyun ayni kaynagi istediginde tarayici hazir olani verir. Olmazsa oyun eskisi gibi kendi derler.
+async function isit() {
+  if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) return;
+  const g = document.createElement("canvas").getContext("webgl2", { powerPreference: "high-performance" }), pe = g && g.getExtension("KHR_parallel_shader_compile"); if (!pe) return;
+  await indir("golge", () => "golge0" in gelen); const m = coz(gelen.golge0); delete gelen.golge0;
+  const v = await new Response(new Blob([m]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+  for (const e of g.getSupportedExtensions()) g.getExtension(e);
+  const t0 = performance.now(), golge = {}, al = (i, tur) => { const k = tur + "_" + i; if (!golge[k]) { golge[k] = g.createShader(tur); g.shaderSource(golge[k], v.g[i]); g.compileShader(golge[k]); } return golge[k]; };
+  const hep = v.p.map(([a, b, yer, gb]) => { const p = g.createProgram(); g.attachShader(p, al(a, g.VERTEX_SHADER)); g.attachShader(p, al(b, g.FRAGMENT_SHADER)); for (const [n, ad] of yer) g.bindAttribLocation(p, n, ad); if (gb) g.transformFeedbackVaryings(p, gb[0], gb[1]); g.linkProgram(p); return p; });
+  while (!hep.every(p => g.isContextLost() || g.getProgramParameter(p, pe.COMPLETION_STATUS_KHR))) await new Promise(r => setTimeout(r, 120));
+  console.log("[oyun] onden derlendi: " + hep.length + " program, " + ((performance.now() - t0) / 1000).toFixed(1) + " sn"); const k = g.getExtension("WEBGL_lose_context"); if (k) k.loseContext();
 }
 async function oyunuAc() {
   if (!window.DecompressionStream) { yazi.textContent = "Tarayıcın eski. Chrome ya da Edge'i güncelleyip tekrar dene."; return; }
   const is = [], p = { kod: [], veri: [] };
   for (const ad of ["kod", "veri"]) for (let i = 0; i < PAKET[ad]; i++) is.push([ad, i]);
-  const toplam = is.length; let biten = 0;
+  const toplam = is.length; let biten = 0, kodKalan = PAKET.kod, kodHazir; const t0 = performance.now(), sn = () => ((performance.now() - t0) / 1000).toFixed(1) + " sn";
   const isci = async () => { for (let s; s = is.shift();) { const [ad, i] = s, k = ad + i;
     await indir(ad + String(i).padStart(2, "0"), () => k in gelen);
-    p[ad][i] = coz(gelen[k]); delete gelen[k]; dol.style.width = 90 * ++biten / toplam + "%"; } };
+    p[ad][i] = coz(gelen[k]); delete gelen[k]; dol.style.width = 90 * ++biten / toplam + "%";
+    if (ad === "kod" && !--kodKalan) { kodHazir = ac(p.kod, "application/wasm"); kodHazir.catch(() => {}); } } }; // kod once iner: veri inerken acilir
+  isit().catch(h => console.log("[oyun] onden derleme olmadi: " + h));
   await indir("yukleyici", () => typeof createUnityInstance === "function");
   await Promise.all(Array.from({ length: 6 }, isci));
-  const codeUrl = await ac(p.kod, "application/wasm"), dataUrl = await ac(p.veri, "application/octet-stream"); p.kod = p.veri = null;
+  console.log("[oyun] indi: " + sn());
+  const codeUrl = await kodHazir, dataUrl = await ac(p.veri, "application/octet-stream"); p.kod = p.veri = null;
   const u = await createUnityInstance(tuval, {
     dataUrl, codeUrl, frameworkUrl: "oyun/cerceve.js?v=" + PAKET.v,
     streamingAssetsUrl: "StreamingAssets", companyName: "Camlica", productName: "Çamlıca'da Gizli Macera - Hikaye", productVersion: "h2",
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.25),
     showBanner: (m, t) => { console.log("[oyun] " + t + ": " + m); }
   }, o => { dol.style.width = 90 + 10 * o + "%"; });
+  console.log("[oyun] basladi: " + sn());
   URL.revokeObjectURL(dataUrl); URL.revokeObjectURL(codeUrl);
   if (location.search === "?sinav") window.oyun = u;
   // Efektler hazirlanana kadar yukleme ekrani kalsin (en cok 40 sn)
   yazi.textContent = "Sis çöküyor… İlk açılışta biraz sürebilir.";
-  const goster = () => { if (!yuk.isConnected) return; yuk.style.opacity = 0; setTimeout(() => yuk.remove(), 900); tuval.focus(); };
+  const goster = () => { if (!yuk.isConnected) return; console.log("[oyun] acildi: " + sn()); yuk.style.opacity = 0; setTimeout(() => yuk.remove(), 900); tuval.focus(); };
   if (window.oyunHazir) goster(); else { window.oyunHazirOldu = goster; setTimeout(goster, 40000); }
 }
 const baslat = () => oyunuAc().catch(h => { console.log("[oyun] acilmadi: " + h);
