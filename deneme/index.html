@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Puslu Harita (deneme)</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="acilis/manifest.webmanifest">
+<link rel="icon" href="acilis/ikon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="acilis/ikon-180.png">
+<style>
+@font-face{font-family:Baslik;src:url(acilis/baslik.ttf);font-display:swap}@font-face{font-family:Yazi;src:url(acilis/yazi.ttf);font-display:swap}
+html,body{margin:0;height:100%;background:#0b0c0e;overflow:hidden;color:#e6e3d9;font-family:"Segoe UI",Arial,sans-serif}
+#unity-canvas{display:block;width:100vw;height:100vh;outline:none}
+#yuk{position:fixed;inset:0;overflow:hidden;background:#0b0c0e;transition:opacity 1.2s}
+#yuk i{position:absolute;inset:-4%;background:center/cover no-repeat;opacity:0;will-change:transform,opacity;animation:kare 24s linear infinite both}
+#yuk i:nth-of-type(2){animation-name:kare2;animation-delay:8s}#yuk i:nth-of-type(3){animation-delay:16s}
+@keyframes kare{0%{opacity:0;transform:scale(1.02) translate(0,0)}7%,33%{opacity:1}41%,100%{opacity:0;transform:scale(1.13) translate(-1.6%,-1%)}}
+@keyframes kare2{0%{opacity:0;transform:scale(1.13) translate(1.6%,-.6%)}7%,33%{opacity:1}41%,100%{opacity:0;transform:scale(1.02) translate(-.6%,.6%)}}
+#sis{position:absolute;inset:0;width:100%;height:100%}
+#yuk::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 30%,rgba(6,7,9,.72) 100%),linear-gradient(transparent 45%,rgba(6,7,9,.88) 92%)}
+#on{position:absolute;z-index:2;left:0;right:0;bottom:9vh;display:flex;flex-direction:column;align-items:center;gap:20px;text-shadow:0 2px 18px #000}
+#on h1{font-family:Baslik,"Segoe UI",sans-serif;margin:0 16px;font-size:clamp(38px,8vw,104px);line-height:1;font-weight:600;letter-spacing:.02em;color:#f3ead6;text-align:center;animation:dog 2.4s ease-out both}
+#on p{font-family:Yazi,"Segoe UI",sans-serif;margin:0 20px;font-size:clamp(14px,1.5vw,18px);opacity:.85;text-align:center}
+@keyframes dog{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:blur(0)}}
+#cub{width:min(420px,70vw);height:3px;background:rgba(255,255,255,.18)}#dol{height:100%;width:0;background:#f08a3c;transition:width .3s}
+@media (prefers-reduced-motion:reduce){#yuk i,#on h1{animation:none}#yuk i:nth-of-type(1){opacity:1}}
+#uyari{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(620px,88vw);box-sizing:border-box;padding:26px 30px;background:#17181a;border:1px solid #f08a3c;line-height:1.5}
+#uyari h2{margin:0 0 10px;color:#f08a3c;font-size:22px}#uyari ol{margin:10px 0 18px;padding-left:22px}#uyari button{font:inherit;padding:9px 20px;border:0;background:#e6e3d9;color:#151515;cursor:pointer}#uyari b{color:#fff}
+#cevir{display:none}
+/* telefon: Safari'nin cubugu oyunun altini ortmesin, sayfa kaymasin ve buyumesin */
+.tel,.tel body{position:fixed;inset:0;width:100%;height:100%;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.tel #unity-canvas{width:100%;height:100%;touch-action:none}.tel #yuk i,.tel #on h1{will-change:auto;filter:none}
+@media (orientation:portrait){.tel.oyunda:not(.dik) #cevir{display:flex}}
+#cevir{position:fixed;inset:0;z-index:4;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:rgba(11,12,14,.94);font-family:Yazi,"Segoe UI",sans-serif;font-size:20px;text-align:center}
+#cevir b{width:64px;height:112px;border:3px solid #f3ead6;border-radius:12px;animation:cev 2.6s ease-in-out infinite}@keyframes cev{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#cevir button{font:inherit;font-size:16px;padding:12px 22px;border:1px solid rgba(243,234,214,.5);background:none;color:#e6e3d9;margin-top:10px}
+#olc{position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:3;font:11px monospace;color:#fff;background:rgba(0,0,0,.6);padding:2px 6px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="yuk"><i style="background-image:url(acilis/1.jpg)"></i><i style="background-image:url(acilis/2.jpg)"></i><i style="background-image:url(acilis/3.jpg)"></i><canvas id="sis"></canvas>
+<div id="on"><h1>Puslu Harita</h1><div id="cub"><div id="dol"></div></div><p id="yazi">Yükleniyor… Kulaklık takman önerilir.</p></div></div>
+<div id="cevir"><b></b><div>Telefonunu yan çevir</div><button id="dikOyna">Dik devam et</button></div>
+<div id="uyari"><h2>Oyun bu tarayıcıda çok kasacak</h2>Tarayıcın ekran kartını kullanmıyor. Düzeltmek için:
+<ol><li>Tarayıcının <b>Ayarlar</b> bölümünü aç, sonra <b>Sistem</b> sayfasına geç.</li><li><b>Mümkün olduğunda donanım hızlandırmayı / grafik hızlandırmayı kullan</b> seçeneğini aç.</li><li>Tarayıcıyı <b>yeniden başlat</b> ve bu sayfayı tekrar aç.</li></ol>
+Ayar zaten açıksa başka bir tarayıcı dene (Edge ya da Chrome).<br><br><button id="yine">Yine de oyna</button></div>
+<script>
+// Telefon: ayri paket (dokular telefonun tanidigi bicimde), daha az bellekle acilis. Bilgisayarda bu kosul hep yanlistir
+const TEL = /Mobile|Android|iP(ad|hone)/.test(navigator.userAgent); let olcYaz = () => {};
+if (TEL) {
+  document.documentElement.classList.add("tel"); document.getElementById("yazi").textContent = "Yükleniyor… Telefonunu yan çevir, kulaklık tak.";
+  for (const o of ["gesturestart", "gesturechange", "touchmove"]) document.addEventListener(o, e => e.preventDefault(), { passive: false });
+  document.getElementById("dikOyna").onclick = () => document.documentElement.classList.add("dik");
+  if (/[?&]olc/.test(location.search)) { const d = document.createElement("div"); d.id = "olc"; document.body.appendChild(d); let n = 0, t0 = performance.now(), as = "indiriliyor"; olcYaz = a => { as = a; };
+    const say = t => { n++; if (t - t0 > 1000) { const H = window.oyunBellek ? window.oyunBellek() : 0; d.textContent = as + " | " + Math.round(n * 1000 / (t - t0)) + " kare | " + Math.round(H / 1048576) + " MB | " + innerWidth + "x" + innerHeight; n = 0; t0 = t; } requestAnimationFrame(say); }; requestAnimationFrame(say); }
+}
+// Ekran karti kapaliysa (yazilimla cizim) oyuncuyu uyar
+function yazilimMi() {
+  try {
+    const g = document.createElement("canvas").getContext("webgl2"); if (!g) return true;
+    const e = g.getExtension("WEBGL_debug_renderer_info"), ad = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); const k = g.getExtension("WEBGL_lose_context"); if (k) k.loseContext();
+    console.log("[oyun] ekran karti: " + ad); return /swiftshader|basic render|warp|llvmpipe|software/i.test(ad);
+  } catch (e) { return false; }
+}
+// Tarayici fare kilidini reddederse (Esc'den hemen sonra gibi) oyun uyari penceresiyle durmasin
+const kilit = Element.prototype.requestPointerLock;
+if (kilit) Element.prototype.requestPointerLock = function (o) { try { const s = kilit.call(this, o); if (s && s.catch) s.catch(() => {}); } catch (e) {} };
+// En cok 60 kare: hizli ekranlarda (120/144/165 Hz) fazlasini atla, 60 Hz ekranda hicbir kareyi atlama
+const cizim = window.requestAnimationFrame.bind(window), ADIM = 1000 / 60; let sira = 0, sonT = -1, izin = true;
+function sirasi(t) { // ayni ekran karesinde herkese ayni cevap
+  if (t !== sonT) { sonT = t; izin = t >= sira - 1; if (izin) sira = t < sira || t - sira > ADIM ? t + ADIM : sira + ADIM; }
+  return izin;
+}
+window.requestAnimationFrame = f => cizim(function bak(t) { if (sirasi(t)) f(t); else cizim(bak); });
+// Acilis: yukleme ekraninin ustunden gecen sis ve yagmur (saniyede ~30 kare, oyun acilinca durur)
+(() => {
+  const c = document.getElementById("sis"), g = c.getContext("2d"); if (!g || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const b = document.createElement("canvas"); b.width = b.height = 128; const h = b.getContext("2d"), r = h.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, "rgba(196,204,212,.20)"); r.addColorStop(.5, "rgba(186,194,204,.08)"); r.addColorStop(1, "rgba(180,190,200,0)"); h.fillStyle = r; h.fillRect(0, 0, 128, 128);
+  const R = Math.random, S = Array.from({ length: 22 }, () => ({ x: R(), y: .45 + R() * .6, b: .35 + R() * .5, v: .006 + R() * .014, f: R() * 6 })), Y = Array.from({ length: 90 }, () => ({ x: R(), y: R(), u: .02 + R() * .035, v: .9 + R() * .7 }));
+  let son = 0; const ciz = t => {
+    if (!c.isConnected) return; requestAnimationFrame(ciz); if (t - son < 32) return; const dt = Math.min(.1, (t - son) / 1000); son = t;
+    const w = c.width = Math.min(960, innerWidth), e = c.height = Math.round(w * innerHeight / innerWidth);
+    for (const p of S) { p.x += p.v * dt; if (p.x > 1.5) p.x = -.5; const k = p.b * w; g.globalAlpha = .7 + .3 * Math.sin(t / 2600 + p.f); g.drawImage(b, p.x * w - k / 2, p.y * e - k / 4, k, k / 2); }
+    g.globalAlpha = 1; g.strokeStyle = "rgba(205,215,225,.20)"; g.lineWidth = 1; g.beginPath();
+    for (const p of Y) { p.y += p.v * dt; p.x -= p.v * dt * .10; if (p.y > 1) { p.y = -.06; p.x = R() * 1.1; } g.moveTo(p.x * w, p.y * e); g.lineTo(p.x * w - p.u * e * .12, (p.y + p.u) * e); } g.stroke();
+  }; requestAnimationFrame(ciz);
+})();
+const tuval = document.getElementById("unity-canvas"), yuk = document.getElementById("yuk"), yazi = document.getElementById("yazi");
+tuval.addEventListener("contextmenu", e => e.preventDefault());
+// Oyun dosyalari sirket aglarina takilmasin diye siradan .js parcalari halinde iner (WebPaketle.py uretir)
+const PAKET = TEL && {"v": "6855049b0f", "veri": 66, "kod": 7, "yer": "oyun-tel/", "parca": 1572864, "veriSon": 574296, "kodSon": 964095} || {"v": "9ceaa5a12b", "veri": 52, "kod": 7}, YER = PAKET.yer || "../hikaye/oyun/", dol = document.getElementById("dol"), gelen = {};
+window.oyunParca = (ad, i, m) => { gelen[ad + i] = m; };
+function betik(yol) {
+  return new Promise((ol, olmadi) => { const e = document.createElement("script"); e.src = yol; e.async = true;
+    e.onload = () => { e.remove(); ol(); }; e.onerror = () => { e.remove(); olmadi(new Error(yol)); }; document.head.appendChild(e); });
+}
+// Ag, dosya yerine uyari sayfasi gonderirse "geldi" gorunur ama icinden cikmasi gereken sey cikmaz: tekrar dene, sonra dosyayi soyle
+async function indir(dosya, varMi) {
+  for (let d = 0; d < 4; d++) {
+    if (d) await new Promise(r => setTimeout(r, 1000 * d));
+    try { await betik(YER + dosya + ".js?v=" + PAKET.v + (d ? "&d=" + d : "")); if (varMi()) return; } catch (e) {}
+    console.log("[oyun] inmedi: " + dosya + ", deneme " + (d + 1));
+  }
+  const h = new Error("inmedi: " + dosya); h.dosya = dosya; throw h;
+}
+function coz(m) { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(m); const s = atob(m), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function ac(parcalar, tur) { // gzip'i tarayicida ac, Unity'ye sayfa ici adres ver
+  const akis = new Blob(parcalar).stream().pipeThrough(new DecompressionStream("gzip"));
+  return URL.createObjectURL(await new Response(akis, { headers: { "Content-Type": tur } }).blob());
+}
+// Telefon: parcalar sirayla iner, inerken acilir ve hemen birakilir; hepsi birden bellekte durmaz
+async function telParca(ad, i) {
+  const dosya = ad + String(i).padStart(2, "0") + ".bin";
+  for (let d = 0; d < 4; d++) {
+    if (d) await new Promise(r => setTimeout(r, 1000 * d));
+    try { const c = await fetch(YER + dosya + "?v=" + PAKET.v + (d ? "&d=" + d : "")); if (c.ok) { const u = new Uint8Array(await c.arrayBuffer()); if (u.length === (i < PAKET[ad] - 1 ? PAKET.parca : PAKET[ad + "Son"])) return u; } } catch (e) {}
+    console.log("[oyun] inmedi: " + dosya + ", deneme " + (d + 1));
+  }
+  const h = new Error("inmedi: " + dosya); h.dosya = dosya; throw h;
+}
+async function telAc(ad, tur, adim) {
+  const n = PAKET[ad], sira = []; let i = 0; const doldur = () => { while (i < n && sira.length < 4) { const s = telParca(ad, i++); s.catch(() => {}); sira.push(s); } };
+  const akis = new ReadableStream({ async pull(c) { doldur(); if (!sira.length) { c.close(); return; } const u = await sira.shift(); adim(); c.enqueue(u); } }, { highWaterMark: 1 });
+  return URL.createObjectURL(await new Response(akis.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": tur } }).blob());
+}
+// Ekran karti programlari ilk acilista sirayla derlenince 15-20 sn suruyordu. Dosyalar inerken ayri, gorunmez bir tuvalde hepsi birden derlenir;
+// oyun ayni kaynagi istediginde tarayici hazir olani verir. Olmazsa oyun eskisi gibi kendi derler.
+async function isit() {
+  if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) return;
+  const g = document.createElement("canvas").getContext("webgl2", { powerPreference: "high-performance" }), pe = g && g.getExtension("KHR_parallel_shader_compile"); if (!pe) return;
+  await indir("golge", () => "golge0" in gelen); const m = coz(gelen.golge0); delete gelen.golge0;
+  const v = await new Response(new Blob([m]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+  for (const e of g.getSupportedExtensions()) g.getExtension(e);
+  const t0 = performance.now(), golge = {}, al = (i, tur) => { const k = tur + "_" + i; if (!golge[k]) { golge[k] = g.createShader(tur); g.shaderSource(golge[k], v.g[i]); g.compileShader(golge[k]); } return golge[k]; };
+  const hep = v.p.map(([a, b, yer, gb]) => { const p = g.createProgram(); g.attachShader(p, al(a, g.VERTEX_SHADER)); g.attachShader(p, al(b, g.FRAGMENT_SHADER)); for (const [n, ad] of yer) g.bindAttribLocation(p, n, ad); if (gb) g.transformFeedbackVaryings(p, gb[0], gb[1]); g.linkProgram(p); return p; });
+  while (!hep.every(p => g.isContextLost() || g.getProgramParameter(p, pe.COMPLETION_STATUS_KHR))) await new Promise(r => setTimeout(r, 120));
+  console.log("[oyun] onden derlendi: " + hep.length + " program, " + ((performance.now() - t0) / 1000).toFixed(1) + " sn"); const k = g.getExtension("WEBGL_lose_context"); if (k) k.loseContext();
+}
+async function oyunuAc() {
+  if (!window.DecompressionStream) { yazi.textContent = TEL ? "Telefonunun yazılımı eski. iPhone'da iOS 16.4 ya da üstü gerekiyor." : "Tarayıcın eski. Chrome ya da Edge'i güncelleyip tekrar dene."; return; }
+  const is = [], p = { kod: [], veri: [] };
+  for (const ad of ["kod", "veri"]) for (let i = 0; i < PAKET[ad]; i++) is.push([ad, i]);
+  const toplam = is.length; let biten = 0, kodKalan = PAKET.kod, kodHazir; const t0 = performance.now(), sn = () => ((performance.now() - t0) / 1000).toFixed(1) + " sn";
+  const isci = async () => { for (let s; s = is.shift();) { const [ad, i] = s, k = ad + i;
+    await indir(ad + String(i).padStart(2, "0"), () => k in gelen);
+    p[ad][i] = coz(gelen[k]); delete gelen[k]; dol.style.width = 90 * ++biten / toplam + "%";
+    if (ad === "kod" && !--kodKalan) { kodHazir = ac(p.kod, "application/wasm"); kodHazir.catch(() => {}); } } }; // kod once iner: veri inerken acilir
+  isit().catch(h => console.log("[oyun] onden derleme olmadi: " + h));
+  await indir("yukleyici", () => typeof createUnityInstance === "function");
+  let telKod, telVeri; if (TEL) { const adim = () => { dol.style.width = 90 * ++biten / toplam + "%"; }; telKod = await telAc("kod", "application/wasm", adim); telVeri = await telAc("veri", "application/octet-stream", adim); }
+  else await Promise.all(Array.from({ length: 6 }, isci));
+  console.log("[oyun] indi: " + sn());
+  const codeUrl = telKod || await kodHazir, dataUrl = telVeri || await ac(p.veri, "application/octet-stream"); olcYaz("kuruluyor"); p.kod = p.veri = null;
+  const u = await createUnityInstance(tuval, {
+    dataUrl, codeUrl, frameworkUrl: YER + "cerceve.js?v=" + PAKET.v,
+    streamingAssetsUrl: "StreamingAssets", companyName: "Camlica", productName: "Çamlıca'da Gizli Macera - Hikaye", productVersion: "h2",
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, TEL ? 2 : 1.25),
+    showBanner: (m, t) => { console.log("[oyun] " + t + ": " + m); }
+  }, o => { dol.style.width = 90 + 10 * o + "%"; });
+  console.log("[oyun] basladi: " + sn());
+  URL.revokeObjectURL(dataUrl); URL.revokeObjectURL(codeUrl);
+  if (location.search === "?sinav") window.oyun = u;
+  if (TEL) { window.oyunBellek = () => u.Module && u.Module.HEAP8 ? u.Module.HEAP8.length : 0; const dik = matchMedia("(orientation:portrait)"), bak = () => { if (dik.matches && !document.documentElement.classList.contains("dik")) try { u.SendMessage("Bilmece", "TelDur"); } catch (e) {} }; dik.addEventListener("change", bak); document.addEventListener("visibilitychange", () => { if (document.hidden) try { u.SendMessage("Bilmece", "TelDur"); } catch (e) {} }); }
+  // Efektler hazirlanana kadar yukleme ekrani kalsin (en cok 40 sn)
+  yazi.textContent = "Sis çöküyor… İlk açılışta biraz sürebilir.";
+  const goster = () => { if (!yuk.isConnected) return; console.log("[oyun] acildi: " + sn()); if (TEL) { document.documentElement.classList.add("oyunda"); olcYaz("acildi " + sn()); try { sessionStorage.removeItem("aciliyor"); } catch (e) {} } yuk.style.opacity = 0; setTimeout(() => yuk.remove(), 900); tuval.focus(); };
+  if (window.oyunHazir) goster(); else { window.oyunHazirOldu = goster; setTimeout(goster, 40000); }
+}
+const baslat = () => oyunuAc().catch(h => { console.log("[oyun] acilmadi: " + h);
+  yazi.textContent = h && h.dosya ? "Oyun dosyası inemedi (" + h.dosya + (TEL ? "" : ".js") + "). Sayfayı yenile; yine olmazsa ağın bu dosyayı engelliyor olabilir."
+    : TEL ? "Oyun açılamadı. Öteki sekmeleri ve uygulamaları kapatıp sayfayı yenile." : "Oyun bu tarayıcıda açılamadı. Chrome ya da Edge ile dene."; });
+// Telefonda acilis yarida kaldiysa (bellek yetmeyince Safari sayfayi kapatip yeniden acar) ayni seyi bastan denemeden sor
+let yarim = false; if (TEL) try { yarim = sessionStorage.getItem("aciliyor") === "1"; sessionStorage.setItem("aciliyor", "1"); } catch (e) {}
+if (yarim) { const u = document.getElementById("uyari"); u.innerHTML = "<h2>Oyun geçen sefer açılırken kapandı</h2>Telefonun belleği yetmemiş olabilir. Safari'deki öteki sekmeleri ve açık uygulamaları kapat, sonra yeniden dene.<br><br><button>Yeniden dene</button>"; u.style.display = "block"; u.querySelector("button").onclick = () => { u.style.display = "none"; baslat(); }; }
+else if (yazilimMi()) { const u = document.getElementById("uyari"); u.style.display = "block"; document.getElementById("yine").onclick = () => { u.style.display = "none"; baslat(); }; } else baslat();
+</script>
+</body>
+</html>
