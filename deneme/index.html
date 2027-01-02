@@ -91,7 +91,7 @@ window.requestAnimationFrame = f => cizim(function bak(t) { if (sirasi(t)) f(t);
 const tuval = document.getElementById("unity-canvas"), yuk = document.getElementById("yuk"), yazi = document.getElementById("yazi");
 tuval.addEventListener("contextmenu", e => e.preventDefault());
 // Oyun dosyalari sirket aglarina takilmasin diye siradan .js parcalari halinde iner (WebPaketle.py uretir)
-const PAKET = TEL && {"v": "6855049b0f", "veri": 66, "kod": 7, "yer": "oyun-tel/", "parca": 1572864, "veriSon": 574296, "kodSon": 964095} || {"v": "9ceaa5a12b", "veri": 52, "kod": 7}, YER = PAKET.yer || "../hikaye/oyun/", dol = document.getElementById("dol"), gelen = {};
+const PAKET = TEL && {"v": "4b69cd095e", "veri": 44, "kod": 5, "yer": "oyun-tel/", "parca": 1572864, "veriHam": 83386488, "veriSon": 1553633, "kodHam": 22486668, "kodSon": 1438982} || {"v": "9ceaa5a12b", "veri": 52, "kod": 7}, YER = PAKET.yer || "../hikaye/oyun/", dol = document.getElementById("dol"), gelen = {};
 window.oyunParca = (ad, i, m) => { gelen[ad + i] = m; };
 function betik(yol) {
   return new Promise((ol, olmadi) => { const e = document.createElement("script"); e.src = yol; e.async = true;
@@ -121,11 +121,20 @@ async function telParca(ad, i) {
   }
   const h = new Error("inmedi: " + dosya); h.dosya = dosya; throw h;
 }
-async function telAc(ad, tur, adim) {
-  const n = PAKET[ad], sira = []; let i = 0; const doldur = () => { while (i < n && sira.length < 4) { const s = telParca(ad, i++); s.catch(() => {}); sira.push(s); } };
-  const akis = new ReadableStream({ async pull(c) { doldur(); if (!sira.length) { c.close(); return; } const u = await sira.shift(); adim(); c.enqueue(u); } }, { highWaterMark: 1 });
-  return URL.createObjectURL(await new Response(akis.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": tur } }).blob());
+// Unity dosyayi bu adresten ister; inen parcalar acilip dogruca onun tek tamponuna akar. Ara kopya (Blob) yok: acilistaki tepe bellek yariya iner
+const akan = {}, agdan = window.fetch.bind(window);
+if (TEL) window.fetch = (u, o) => { const a = akan[String(u && u.url || u)]; return a ? Promise.resolve(a()) : agdan(u, o); };
+function telAc(ad, tur, adim) {
+  const adres = location.origin + location.pathname + "akan/" + ad;
+  akan[adres] = () => {
+    const n = PAKET[ad], sira = []; let i = 0; const doldur = () => { while (i < n && sira.length < 3) { const s = telParca(ad, i++); s.catch(() => {}); sira.push(s); } };
+    const akis = new ReadableStream({ async pull(c) { doldur(); if (!sira.length) { c.close(); return; } try { const u = await sira.shift(); adim(); c.enqueue(u); } catch (h) { olmadi(h); c.error(h); } } }, { highWaterMark: 1 });
+    return new Response(akis.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": tur, "Content-Length": String(PAKET[ad + "Ham"]) } });
+  };
+  return adres;
 }
+// Son asama cihazda kalir: Safari sayfayi kapatirsa bir sonraki acilista nerede kapandigi soylenir
+const ASAMA = "pusluAsama", asama = a => { olcYaz(a); if (TEL) try { localStorage.setItem(ASAMA, a + "|" + Date.now()); } catch (e) {} };
 // Ekran karti programlari ilk acilista sirayla derlenince 15-20 sn suruyordu. Dosyalar inerken ayri, gorunmez bir tuvalde hepsi birden derlenir;
 // oyun ayni kaynagi istediginde tarayici hazir olani verir. Olmazsa oyun eskisi gibi kendi derler.
 async function isit() {
@@ -150,31 +159,32 @@ async function oyunuAc() {
     if (ad === "kod" && !--kodKalan) { kodHazir = ac(p.kod, "application/wasm"); kodHazir.catch(() => {}); } } }; // kod once iner: veri inerken acilir
   isit().catch(h => console.log("[oyun] onden derleme olmadi: " + h));
   await indir("yukleyici", () => typeof createUnityInstance === "function");
-  let telKod, telVeri; if (TEL) { const adim = () => { dol.style.width = 90 * ++biten / toplam + "%"; }; telKod = await telAc("kod", "application/wasm", adim); telVeri = await telAc("veri", "application/octet-stream", adim); }
+  let telKod, telVeri; if (TEL) { const adim = () => { dol.style.width = 90 * ++biten / toplam + "%"; if (biten === toplam) asama("kuruluyor"); }; asama("indiriliyor"); telKod = telAc("kod", "application/wasm", adim); telVeri = telAc("veri", "application/octet-stream", adim); }
   else await Promise.all(Array.from({ length: 6 }, isci));
   console.log("[oyun] indi: " + sn());
-  const codeUrl = telKod || await kodHazir, dataUrl = telVeri || await ac(p.veri, "application/octet-stream"); olcYaz("kuruluyor"); p.kod = p.veri = null;
+  const codeUrl = telKod || await kodHazir, dataUrl = telVeri || await ac(p.veri, "application/octet-stream"); p.kod = p.veri = null;
   const u = await createUnityInstance(tuval, {
     dataUrl, codeUrl, frameworkUrl: YER + "cerceve.js?v=" + PAKET.v,
     streamingAssetsUrl: "StreamingAssets", companyName: "Camlica", productName: "Çamlıca'da Gizli Macera - Hikaye", productVersion: "h2",
     devicePixelRatio: Math.min(window.devicePixelRatio || 1, TEL ? 2 : 1.25),
     showBanner: (m, t) => { console.log("[oyun] " + t + ": " + m); }
-  }, o => { dol.style.width = 90 + 10 * o + "%"; });
+  }, o => { if (!TEL || biten === toplam) dol.style.width = 90 + 10 * o + "%"; });
   console.log("[oyun] basladi: " + sn());
-  URL.revokeObjectURL(dataUrl); URL.revokeObjectURL(codeUrl);
+  if (TEL) asama("efektler hazırlanıyor"); else { URL.revokeObjectURL(dataUrl); URL.revokeObjectURL(codeUrl); }
   if (location.search === "?sinav") window.oyun = u;
   if (TEL) { window.oyunBellek = () => u.Module && u.Module.HEAP8 ? u.Module.HEAP8.length : 0; const dik = matchMedia("(orientation:portrait)"), bak = () => { if (dik.matches && !document.documentElement.classList.contains("dik")) try { u.SendMessage("Bilmece", "TelDur"); } catch (e) {} }; dik.addEventListener("change", bak); document.addEventListener("visibilitychange", () => { if (document.hidden) try { u.SendMessage("Bilmece", "TelDur"); } catch (e) {} }); }
   // Efektler hazirlanana kadar yukleme ekrani kalsin (en cok 40 sn)
   yazi.textContent = "Sis çöküyor… İlk açılışta biraz sürebilir.";
-  const goster = () => { if (!yuk.isConnected) return; console.log("[oyun] acildi: " + sn()); if (TEL) { document.documentElement.classList.add("oyunda"); olcYaz("acildi " + sn()); try { sessionStorage.removeItem("aciliyor"); } catch (e) {} } yuk.style.opacity = 0; setTimeout(() => yuk.remove(), 900); tuval.focus(); };
+  const goster = () => { if (!yuk.isConnected) return; console.log("[oyun] acildi: " + sn()); if (TEL) { document.documentElement.classList.add("oyunda"); asama("oyun açıktı"); olcYaz("acildi " + sn()); } yuk.style.opacity = 0; setTimeout(() => yuk.remove(), 900); tuval.focus(); };
   if (window.oyunHazir) goster(); else { window.oyunHazirOldu = goster; setTimeout(goster, 40000); }
 }
-const baslat = () => oyunuAc().catch(h => { console.log("[oyun] acilmadi: " + h);
+function olmadi(h) { console.log("[oyun] acilmadi: " + h);
   yazi.textContent = h && h.dosya ? "Oyun dosyası inemedi (" + h.dosya + (TEL ? "" : ".js") + "). Sayfayı yenile; yine olmazsa ağın bu dosyayı engelliyor olabilir."
-    : TEL ? "Oyun açılamadı. Öteki sekmeleri ve uygulamaları kapatıp sayfayı yenile." : "Oyun bu tarayıcıda açılamadı. Chrome ya da Edge ile dene."; });
+    : TEL ? "Oyun açılamadı. Öteki sekmeleri ve uygulamaları kapatıp sayfayı yenile." : "Oyun bu tarayıcıda açılamadı. Chrome ya da Edge ile dene."; }
+const baslat = () => oyunuAc().catch(olmadi);
 // Telefonda acilis yarida kaldiysa (bellek yetmeyince Safari sayfayi kapatip yeniden acar) ayni seyi bastan denemeden sor
-let yarim = false; if (TEL) try { yarim = sessionStorage.getItem("aciliyor") === "1"; sessionStorage.setItem("aciliyor", "1"); } catch (e) {}
-if (yarim) { const u = document.getElementById("uyari"); u.innerHTML = "<h2>Oyun geçen sefer açılırken kapandı</h2>Telefonun belleği yetmemiş olabilir. Safari'deki öteki sekmeleri ve açık uygulamaları kapat, sonra yeniden dene.<br><br><button>Yeniden dene</button>"; u.style.display = "block"; u.querySelector("button").onclick = () => { u.style.display = "none"; baslat(); }; }
+let yarim = ""; if (TEL) { try { const [a, z] = (localStorage.getItem(ASAMA) || "").split("|"); if (a && Date.now() - z < 6e5) yarim = a; localStorage.removeItem(ASAMA); } catch (e) {} addEventListener("pagehide", () => { try { localStorage.removeItem(ASAMA); } catch (e) {} }); }
+if (yarim) { const u = document.getElementById("uyari"); u.innerHTML = "<h2>Oyun geçen sefer kapandı</h2>Son aşama: <b>" + yarim + "</b>. Telefonun belleği yetmemiş olabilir. Safari'deki öteki sekmeleri ve açık uygulamaları kapat, sonra yeniden dene.<br><br><button>Yeniden dene</button>"; u.style.display = "block"; u.querySelector("button").onclick = () => { u.style.display = "none"; baslat(); }; }
 else if (yazilimMi()) { const u = document.getElementById("uyari"); u.style.display = "block"; document.getElementById("yine").onclick = () => { u.style.display = "none"; baslat(); }; } else baslat();
 </script>
 </body>
